@@ -575,16 +575,6 @@ export class HerbariumGame {
             this._setState("game-over");
             return;
           }
-
-          const target = LEVEL_TARGETS[this.level - 1];
-          if (this.score >= target) {
-            if (this.level >= MAX_LEVEL) {
-              this._setState("game-won");
-            } else {
-              this._setState("level-complete");
-            }
-            return;
-          }
           break;
         }
       }
