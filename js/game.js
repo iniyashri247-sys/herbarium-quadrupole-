@@ -38,6 +38,18 @@ export class HerbariumGame {
       targetAngle: 0
     };
 
+    // Single drifting ion moving from SOURCE toward the tube entrance
+    this.ionSource = { x: 112, y: 310 };
+    this.ionEntrance = { x: 245, y: 175 };
+    this.ion = {
+      x: this.ionSource.x,
+      y: this.ionSource.y,
+      radius: 10,
+      speed: 48, // slow, predictable px/sec
+      progress: 0,
+      pulse: 0
+    };
+
     this.specimens = [];
     this.particles = [];
     this.score = 0;
@@ -131,6 +143,13 @@ export class HerbariumGame {
     }
   }
 
+  _resetIon() {
+    this.ion.x = this.ionSource.x;
+    this.ion.y = this.ionSource.y;
+    this.ion.progress = 0;
+    this.ion.pulse = 0;
+  }
+
   start() {
     this.level = 1;
     this.score = 0;
@@ -144,6 +163,7 @@ export class HerbariumGame {
     this.player.y = this.height / 2;
     this.player.angle = 0;
     this.player.targetAngle = 0;
+    this._resetIon();
     this.lastTime = performance.now();
     this.resize();
     this._setState("playing");
@@ -159,6 +179,7 @@ export class HerbariumGame {
     this.spawnInterval = Math.max(0.65, 1.45 - (this.level - 1) * 0.25);
     this.player.x = this.width / 2;
     this.player.y = this.height / 2;
+    this._resetIon();
     this.lastTime = performance.now();
     this._setState("playing");
     this.callbacks.onHudUpdate(this.score, this.combo, this.lives, this.level, MAX_LEVEL);
@@ -255,6 +276,17 @@ export class HerbariumGame {
 
     // Smooth quadrupole rotation
     this.player.angle += (this.player.targetAngle - this.player.angle) * Math.min(1, dt * 14);
+
+    // Move the single drifting ion slowly & predictably from SOURCE to tube entrance
+    const dxIon = this.ionEntrance.x - this.ionSource.x;
+    const dyIon = this.ionEntrance.y - this.ionSource.y;
+    const ionDist = Math.hypot(dxIon, dyIon) || 1;
+    this.ion.pulse += dt * 4;
+    if (this.ion.progress < 1) {
+      this.ion.progress = Math.min(1, this.ion.progress + (this.ion.speed * dt) / ionDist);
+      this.ion.x = this.ionSource.x + dxIon * this.ion.progress;
+      this.ion.y = this.ionSource.y + dyIon * this.ion.progress;
+    }
 
     // Spawn specimens
     this.spawnTimer -= dt;
@@ -580,9 +612,39 @@ export class HerbariumGame {
     ctx.globalAlpha = 1;
   }
 
+  _drawIon() {
+    const ctx = this.ctx;
+    const { x, y, radius, pulse } = this.ion;
+    const haloR = radius + 6 + Math.sin(pulse) * 2;
+
+    ctx.save();
+    // Outer soft halo
+    ctx.beginPath();
+    ctx.arc(x, y, haloR, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(110, 231, 212, 0.25)";
+    ctx.fill();
+
+    // Glowing ion core
+    ctx.shadowColor = "rgba(110, 231, 212, 0.85)";
+    ctx.shadowBlur = 14;
+    ctx.beginPath();
+    ctx.arc(x, y, radius, 0, Math.PI * 2);
+    ctx.fillStyle = "#6ee7d4";
+    ctx.fill();
+
+    // Bright center spark
+    ctx.shadowBlur = 0;
+    ctx.beginPath();
+    ctx.arc(x, y, radius * 0.45, 0, Math.PI * 2);
+    ctx.fillStyle = "#ffffff";
+    ctx.fill();
+    ctx.restore();
+  }
+
   draw() {
     this.ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     this._drawBackground();
+    this._drawIon();
     this._drawSpecimens();
     this._drawQuadrupole();
     this._drawParticles();
