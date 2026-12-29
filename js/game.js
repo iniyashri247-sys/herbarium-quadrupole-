@@ -220,6 +220,20 @@ export class HerbariumGame {
     this.feedbackTimer = 0;
     this.tidePhase = "FLOOD";
     this.tideTimer = TIDE_DURATION;
+
+    // Small, visible spore-drift hazard crossing the route gently
+    this.spore = {
+      x: 545,
+      y: 260,
+      baseX: 545,
+      minY: 225,
+      maxY: 425,
+      vy: 38, // slow vertical drift
+      radius: 14,
+      pulse: 0
+    };
+    this.sporePauseTimer = 0;
+    this.sporeCooldown = 0;
   }
 
   start() {
@@ -365,6 +379,38 @@ export class HerbariumGame {
     this.ion.pulse += dt * 4;
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+    }
+
+    // Update spore-drift hazard (slow, easy to see & anticipate)
+    this.spore.pulse += dt * 3.5;
+    this.spore.y += this.spore.vy * dt;
+    if (this.spore.y > this.spore.maxY) {
+      this.spore.y = this.spore.maxY;
+      this.spore.vy = -Math.abs(this.spore.vy);
+    } else if (this.spore.y < this.spore.minY) {
+      this.spore.y = this.spore.minY;
+      this.spore.vy = Math.abs(this.spore.vy);
+    }
+
+    if (this.sporeCooldown > 0) {
+      this.sporeCooldown = Math.max(0, this.sporeCooldown - dt);
+    }
+    if (this.sporePauseTimer > 0) {
+      this.sporePauseTimer = Math.max(0, this.sporePauseTimer - dt);
+      return; // Briefly pause ion progress without punishing the player
+    }
+
+    // Friendly collision check with spore-drift hazard
+    if (this.sporeCooldown <= 0) {
+      const sporeDist = Math.hypot(this.ion.x - this.spore.x, this.ion.y - this.spore.y);
+      if (sporeDist <= this.ion.radius + this.spore.radius) {
+        this.sporePauseTimer = 1.6;
+        this.sporeCooldown = 3.2;
+        this._emitParticles(this.ion.x, this.ion.y, "#e86ed0", 12);
+        this.feedbackText = "Spore drift! Ion paused briefly — no life lost.";
+        this.feedbackTimer = 2.0;
+        return;
+      }
     }
 
     const tideIsFlood = this.tidePhase === "FLOOD";
@@ -894,10 +940,41 @@ export class HerbariumGame {
     ctx.restore();
   }
 
+  _drawSpore() {
+    const ctx = this.ctx;
+    const { x, y, radius, pulse } = this.spore;
+    const r = radius + Math.sin(pulse) * 2;
+
+    ctx.save();
+    // Soft outer drift cloud
+    ctx.beginPath();
+    ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+    ctx.fillStyle = "rgba(232, 110, 208, 0.18)";
+    ctx.fill();
+
+    // Spore core
+    ctx.fillStyle = "#c95db6";
+    ctx.strokeStyle = "#f7c2ec";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(x, y, r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    // Subtle label
+    ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillStyle = "#ffe3f9";
+    ctx.fillText("SPORE", x, y + r + 13);
+    ctx.restore();
+  }
+
   draw() {
     this.ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     this._drawBackground();
     this._drawStations();
+    this._drawSpore();
     this._drawIon();
     this._drawSpecimens();
     this._drawQuadrupole();
