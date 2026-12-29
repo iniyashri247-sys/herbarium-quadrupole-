@@ -204,7 +204,45 @@ export class HerbariumGame {
     );
   }
 
+  _configureLevel(level) {
+    if (level === 1) {
+      // Gentle tutorial: short route, 2 stations, no moving spores, slow 30s tide
+      this.tideDuration = 30;
+      this.ionRoute = [
+        { x: 112, y: 310, label: "SOURCE" },
+        { x: 310, y: 310, label: "Q1" },
+        { x: 560, y: 310, label: "Q2" },
+        { x: 788, y: 310, label: "TARGET" }
+      ];
+      this.stations = [
+        { id: "Q1", x: 310, y: 310, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
+        { id: "Q2", x: 560, y: 310, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
+      ];
+      this.sporeEnabled = false;
+    } else {
+      // Levels 2 & 3: full winding route, 3 stations, moving spore hazard, 16s tide
+      this.tideDuration = TIDE_DURATION;
+      this.ionRoute = [
+        { x: 112, y: 310, label: "SOURCE" },
+        { x: 245, y: 175, label: "Q1" },
+        { x: 450, y: 305, label: "Q2" },
+        { x: 645, y: 435, label: "Q3" },
+        { x: 788, y: 310, label: "TARGET" }
+      ];
+      this.stations = [
+        { id: "Q1", x: 245, y: 175, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
+        { id: "Q2", x: 450, y: 305, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
+        { id: "Q3", x: 645, y: 435, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
+      ];
+      this.sporeEnabled = true;
+    }
+    this.ionSource = this.ionRoute[0];
+    this.ionEntrance = this.ionRoute[1];
+    this.tideTimer = this.tideDuration;
+  }
+
   _resetIon() {
+    this._configureLevel(this.level);
     this.ion.x = this.ionSource.x;
     this.ion.y = this.ionSource.y;
     this.ion.segment = 0;
@@ -219,7 +257,7 @@ export class HerbariumGame {
     this.feedbackText = "";
     this.feedbackTimer = 0;
     this.tidePhase = "FLOOD";
-    this.tideTimer = TIDE_DURATION;
+    this.tideTimer = this.tideDuration;
 
     // Small, visible spore-drift hazard crossing the route gently
     this.spore = {
@@ -367,7 +405,7 @@ export class HerbariumGame {
     this.tideTimer -= dt;
     if (this.tideTimer <= 0) {
       this.tidePhase = this.tidePhase === "FLOOD" ? "EBB" : "FLOOD";
-      this.tideTimer = TIDE_DURATION;
+      this.tideTimer = this.tideDuration || TIDE_DURATION;
       this._showFeedback(
         this.tidePhase === "FLOOD"
           ? "TIDE SHIFT: FLOOD → (Align stations FORWARD)"
@@ -375,41 +413,57 @@ export class HerbariumGame {
       );
     }
 
-    // Move the single drifting ion along SOURCE -> Q1 -> Q2 -> Q3 -> TARGET (or reverse in EBB)
+    // Move the single drifting ion along the current level route
     this.ion.pulse += dt * 4;
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
     }
 
-    // Update spore-drift hazard (slow, easy to see & anticipate)
-    this.spore.pulse += dt * 3.5;
-    this.spore.y += this.spore.vy * dt;
-    if (this.spore.y > this.spore.maxY) {
-      this.spore.y = this.spore.maxY;
-      this.spore.vy = -Math.abs(this.spore.vy);
-    } else if (this.spore.y < this.spore.minY) {
-      this.spore.y = this.spore.minY;
-      this.spore.vy = Math.abs(this.spore.vy);
+    // Gentle Level 1 ordered tutorial hints
+    if (this.level === 1 && this.feedbackTimer <= 0) {
+      if (this.ion.segment === 0 && !this.stations[0].active) {
+        this.feedbackText = "Step 1/3: Click Q1 or press Space to ALIGN Q1 → Q2.";
+        this.feedbackTimer = 0.5;
+      } else if (this.ion.segment === 1 && !this.stations[1].active) {
+        this.feedbackText = "Step 2/3: Press 2 (or Click Q2) to ALIGN Q2 → TARGET.";
+        this.feedbackTimer = 0.5;
+      } else if (this.ion.segment === 2) {
+        this.feedbackText = "Step 3/3: All aligned! Watch the ion reach TARGET.";
+        this.feedbackTimer = 0.5;
+      }
     }
 
-    if (this.sporeCooldown > 0) {
-      this.sporeCooldown = Math.max(0, this.sporeCooldown - dt);
-    }
-    if (this.sporePauseTimer > 0) {
-      this.sporePauseTimer = Math.max(0, this.sporePauseTimer - dt);
-      return; // Briefly pause ion progress without punishing the player
-    }
+    // Update spore-drift hazard (disabled on Level 1 tutorial)
+    if (this.sporeEnabled) {
+      this.spore.pulse += dt * 3.5;
+      this.spore.y += this.spore.vy * dt;
+      if (this.spore.y > this.spore.maxY) {
+        this.spore.y = this.spore.maxY;
+        this.spore.vy = -Math.abs(this.spore.vy);
+      } else if (this.spore.y < this.spore.minY) {
+        this.spore.y = this.spore.minY;
+        this.spore.vy = Math.abs(this.spore.vy);
+      }
 
-    // Friendly collision check with spore-drift hazard
-    if (this.sporeCooldown <= 0) {
-      const sporeDist = Math.hypot(this.ion.x - this.spore.x, this.ion.y - this.spore.y);
-      if (sporeDist <= this.ion.radius + this.spore.radius) {
-        this.sporePauseTimer = 1.6;
-        this.sporeCooldown = 3.2;
-        this._emitParticles(this.ion.x, this.ion.y, "#e86ed0", 12);
-        this.feedbackText = "Spore drift! Ion paused briefly — no life lost.";
-        this.feedbackTimer = 2.0;
-        return;
+      if (this.sporeCooldown > 0) {
+        this.sporeCooldown = Math.max(0, this.sporeCooldown - dt);
+      }
+      if (this.sporePauseTimer > 0) {
+        this.sporePauseTimer = Math.max(0, this.sporePauseTimer - dt);
+        return; // Briefly pause ion progress without punishing the player
+      }
+
+      // Friendly collision check with spore-drift hazard
+      if (this.sporeCooldown <= 0) {
+        const sporeDist = Math.hypot(this.ion.x - this.spore.x, this.ion.y - this.spore.y);
+        if (sporeDist <= this.ion.radius + this.spore.radius) {
+          this.sporePauseTimer = 1.6;
+          this.sporeCooldown = 3.2;
+          this._emitParticles(this.ion.x, this.ion.y, "#e86ed0", 12);
+          this.feedbackText = "Spore drift! Ion paused briefly — no life lost.";
+          this.feedbackTimer = 2.0;
+          return;
+        }
       }
     }
 
@@ -941,6 +995,7 @@ export class HerbariumGame {
   }
 
   _drawSpore() {
+    if (!this.sporeEnabled) return;
     const ctx = this.ctx;
     const { x, y, radius, pulse } = this.spore;
     const r = radius + Math.sin(pulse) * 2;
