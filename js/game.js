@@ -9,6 +9,9 @@ const LOGICAL_WIDTH = 900;
 const LOGICAL_HEIGHT = 620;
 const MAX_DT = 0.05;
 
+const MAX_LEVEL = 3;
+const LEVEL_TARGETS = [5, 12, 20];
+
 export class HerbariumGame {
   constructor(canvas, callbacks) {
     this.canvas = canvas;
@@ -22,7 +25,8 @@ export class HerbariumGame {
     this.dpr = 1;
 
     this.keys = new Set();
-    this.state = "start"; // start | playing | paused | gameover
+    this.state = "start"; // start | playing | paused | level-complete | game-won | game-over
+    this.level = 1;
 
     this.player = {
       x: this.width / 2,
@@ -84,9 +88,10 @@ export class HerbariumGame {
 
     window.addEventListener("keydown", (e) => {
       const key = e.key.toLowerCase();
-      this.keys.add(key);
 
+      // Strictly guard gameplay input by current state
       if (this.state === "playing") {
+        this.keys.add(key);
         if (key === "q") {
           this.player.targetAngle -= Math.PI / 2;
         } else if (key === "e" || key === " ") {
@@ -95,8 +100,15 @@ export class HerbariumGame {
         } else if (key === "p" || key === "escape") {
           this.pause();
         }
-      } else if (this.state === "paused" && (key === "p" || key === "escape")) {
-        this.resume();
+      } else if (this.state === "paused") {
+        if (key === "p" || key === "escape") {
+          this.resume();
+        }
+      } else {
+        // Prevent stray movement keys from carrying over into start / level-complete / game-won / game-over
+        if (key === " ") {
+          e.preventDefault();
+        }
       }
     });
 
@@ -105,7 +117,22 @@ export class HerbariumGame {
     });
   }
 
+  _setState(nextState) {
+    this.state = nextState;
+    this.keys.clear();
+    if (this.callbacks.onStateChange) {
+      this.callbacks.onStateChange(nextState, {
+        level: this.level,
+        maxLevel: MAX_LEVEL,
+        score: this.score,
+        combo: this.combo,
+        lives: this.lives
+      });
+    }
+  }
+
   start() {
+    this.level = 1;
     this.score = 0;
     this.combo = 1;
     this.lives = 3;
@@ -117,23 +144,35 @@ export class HerbariumGame {
     this.player.y = this.height / 2;
     this.player.angle = 0;
     this.player.targetAngle = 0;
-    this.state = "playing";
     this.lastTime = performance.now();
     this.resize();
-    this.callbacks.onHudUpdate(this.score, this.combo, this.lives);
+    this._setState("playing");
+    this.callbacks.onHudUpdate(this.score, this.combo, this.lives, this.level, MAX_LEVEL);
+  }
+
+  nextLevel() {
+    if (this.state !== "level-complete") return;
+    this.level += 1;
+    this.specimens = [];
+    this.particles = [];
+    this.spawnTimer = 0.5;
+    this.spawnInterval = Math.max(0.65, 1.45 - (this.level - 1) * 0.25);
+    this.player.x = this.width / 2;
+    this.player.y = this.height / 2;
+    this.lastTime = performance.now();
+    this._setState("playing");
+    this.callbacks.onHudUpdate(this.score, this.combo, this.lives, this.level, MAX_LEVEL);
   }
 
   pause() {
     if (this.state !== "playing") return;
-    this.state = "paused";
-    this.callbacks.onPause();
+    this._setState("paused");
   }
 
   resume() {
     if (this.state !== "paused") return;
-    this.state = "playing";
     this.lastTime = performance.now();
-    this.callbacks.onResume();
+    this._setState("playing");
   }
 
   _spawnSpecimen() {
@@ -250,12 +289,22 @@ export class HerbariumGame {
             this.lives -= 1;
             this._emitParticles(nx, ny, "#ff5c5c", 16);
           }
-          this.callbacks.onHudUpdate(this.score, this.combo, this.lives);
+          this.callbacks.onHudUpdate(this.score, this.combo, this.lives, this.level, MAX_LEVEL);
           this.specimens.splice(i, 1);
 
           if (this.lives <= 0) {
-            this.state = "gameover";
-            this.callbacks.onGameOver(this.score);
+            this._setState("game-over");
+            return;
+          }
+
+          const target = LEVEL_TARGETS[this.level - 1];
+          if (this.score >= target) {
+            if (this.level >= MAX_LEVEL) {
+              this._setState("game-won");
+            } else {
+              this._setState("level-complete");
+            }
+            return;
           }
           break;
         }

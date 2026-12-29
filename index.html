@@ -13,6 +13,10 @@
     <!-- HUD -->
     <div id="hud" class="hidden">
       <div class="hud-item">
+        <span class="hud-label">LEVEL</span>
+        <span id="level-value" class="hud-value">1 / 3</span>
+      </div>
+      <div class="hud-item">
         <span class="hud-label">SPECIMENS</span>
         <span id="score-value" class="hud-value">0</span>
       </div>
@@ -52,10 +56,30 @@
       </div>
     </div>
 
+    <!-- Level Complete Screen -->
+    <div id="level-complete-screen" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">LEVEL COMPLETE</div>
+        <h2 id="level-complete-title">Sector 1 Cataloged</h2>
+        <p class="subtitle">All target specimens preserved. Ready for the next sector?</p>
+        <button id="next-level-btn" class="primary-btn">Next Level</button>
+      </div>
+    </div>
+
+    <!-- Game Won Screen -->
+    <div id="game-won-screen" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">EXPEDITION WON</div>
+        <h2>Herbarium Complete</h2>
+        <p class="final-score">Total Specimens Cataloged: <span id="won-score-value">0</span></p>
+        <button id="play-again-won-btn" class="primary-btn">Play Again</button>
+      </div>
+    </div>
+
     <!-- Game Over Screen -->
     <div id="gameover-screen" class="overlay hidden">
       <div class="panel">
-        <div class="badge">EXPEDITION COMPLETE</div>
+        <div class="badge">EXPEDITION FAILED</div>
         <h2>Herbarium Sealed</h2>
         <p class="final-score">Specimens Cataloged: <span id="final-score-value">0</span></p>
         <button id="restart-btn" class="primary-btn">Play Again</button>
