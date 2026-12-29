@@ -90,20 +90,28 @@ body {
 
 #hud {
   position: absolute;
-  top: 16px;
-  left: 20px;
-  right: 20px;
+  top: 10px;
+  left: 12px;
+  right: 12px;
   display: flex;
   justify-content: space-between;
+  align-items: center;
+  gap: 8px;
   pointer-events: none;
   z-index: 5;
 }
 
+.hud-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
 .hud-item {
-  background: rgba(11, 23, 18, 0.78);
+  background: rgba(11, 23, 18, 0.82);
   border: 1px solid rgba(132, 204, 152, 0.28);
-  border-radius: 10px;
-  padding: 8px 14px;
+  border-radius: 8px;
+  padding: 5px 10px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -111,16 +119,62 @@ body {
 }
 
 .hud-label {
-  font-size: 10px;
+  font-size: 9px;
   letter-spacing: 0.12em;
   color: #8ccca0;
   font-weight: 700;
 }
 
 .hud-value {
-  font-size: 20px;
+  font-size: 14px;
   font-weight: 700;
   color: #f2fbf4;
+  white-space: nowrap;
+}
+
+.hud-sm {
+  font-size: 12px;
+}
+
+.hud-actions {
+  display: flex;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.hud-btn {
+  cursor: pointer;
+  background: rgba(18, 42, 34, 0.9);
+  border: 1px solid rgba(132, 204, 152, 0.4);
+  color: #e8f5ec;
+  border-radius: 8px;
+  padding: 6px 11px;
+  font-size: 12px;
+  font-weight: 700;
+  transition: filter 0.12s ease;
+}
+
+.hud-btn:hover {
+  filter: brightness(1.15);
+}
+
+.tutorial-list {
+  list-style: none;
+  text-align: left;
+  background: rgba(0, 0, 0, 0.26);
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #cce5d3;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.tutorial-list strong {
+  color: #8ee4a8;
 }
 
 .overlay {
