@@ -219,8 +219,27 @@ export class HerbariumGame {
         { id: "Q2", x: 560, y: 310, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
       ];
       this.sporeEnabled = false;
+    } else if (level === 2) {
+      // Level 2: slightly longer winding route, 3 stations, 1 slow predictable spore, generous 22s tide
+      this.tideDuration = 22;
+      this.ionRoute = [
+        { x: 112, y: 310, label: "SOURCE" },
+        { x: 245, y: 195, label: "Q1" },
+        { x: 450, y: 310, label: "Q2" },
+        { x: 645, y: 415, label: "Q3" },
+        { x: 788, y: 310, label: "TARGET" }
+      ];
+      this.stations = [
+        { id: "Q1", x: 245, y: 195, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
+        { id: "Q2", x: 450, y: 310, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
+        { id: "Q3", x: 645, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
+      ];
+      this.sporeEnabled = true;
+      if (this.spore) {
+        this.spore.vy = 32;
+      }
     } else {
-      // Levels 2 & 3: full winding route, 3 stations, moving spore hazard, 16s tide
+      // Level 3: full winding route, 3 stations, moving spore hazard, 16s tide
       this.tideDuration = TIDE_DURATION;
       this.ionRoute = [
         { x: 112, y: 310, label: "SOURCE" },
@@ -235,6 +254,9 @@ export class HerbariumGame {
         { id: "Q3", x: 645, y: 435, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
       ];
       this.sporeEnabled = true;
+      if (this.spore) {
+        this.spore.vy = 42;
+      }
     }
     this.ionSource = this.ionRoute[0];
     this.ionEntrance = this.ionRoute[1];
