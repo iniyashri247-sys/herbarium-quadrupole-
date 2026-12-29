@@ -378,9 +378,10 @@ export class HerbariumGame {
           this._emitParticles(approachingStation.x, approachingStation.y, "#4cd17d", 14);
           this._showFeedback(`Ion guided: ${approachingStation.id} → ${approachingStation.nextLabel}`);
         } else {
-          // Wait forgivingly at the station until player aligns it
+          // Pause the ion safely and explain clearly which station needs adjustment
           this.ion.waitingAt = approachingStation.id;
-          this._showFeedback(`Align ${approachingStation.id} (Click / Space)`);
+          this.feedbackText = `Paused at ${approachingStation.id} — switch ${approachingStation.id} to ALIGNED → ${approachingStation.nextLabel} (Click / Space)`;
+          this.feedbackTimer = 1.0;
         }
       } else {
         this.ion.waitingAt = null;
@@ -773,9 +774,17 @@ export class HerbariumGame {
     for (let i = 0; i < this.stations.length; i++) {
       const st = this.stations[i];
       const selected = i === this.selectedStationIndex;
+      const needsAdjust = this.ion.waitingAt === st.id;
 
-      // Selection ring
-      if (selected) {
+      // Selection or "needs adjustment" ring
+      if (needsAdjust) {
+        const pulse = 1 + Math.sin(this.ion.pulse * 1.5) * 0.12;
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, (st.radius + 11) * pulse, 0, Math.PI * 2);
+        ctx.strokeStyle = "#f5c542";
+        ctx.lineWidth = 3;
+        ctx.stroke();
+      } else if (selected) {
         ctx.beginPath();
         ctx.arc(st.x, st.y, st.radius + 8, 0, Math.PI * 2);
         ctx.strokeStyle = "#f5c542";
