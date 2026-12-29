@@ -145,10 +145,14 @@ export class HerbariumGame {
           this.activateStation(this.selectedStationIndex);
         } else if (key === "p" || key === "escape") {
           this.pause();
+        } else if (key === "r") {
+          this.retryLevel();
         }
       } else if (this.state === "paused") {
         if (key === "p" || key === "escape") {
           this.resume();
+        } else if (key === "r") {
+          this.retryLevel();
         }
       } else {
         // Prevent stray movement keys from carrying over into start / level-complete / game-won / game-over
@@ -981,7 +985,7 @@ export class HerbariumGame {
     ctx.font = "600 12px 'Segoe UI', system-ui, sans-serif";
     ctx.fillStyle = "#cde8dc";
     ctx.fillText(
-      "Q/E or 1-3: Select Station  ·  Space / Click Station: Activate  ·  P: Pause",
+      "Click / 1-4 / Q,E: Select  ·  Click / Space: Toggle  ·  P / Esc: Pause  ·  R: Restart",
       this.width / 2,
       this.height - 28
     );
