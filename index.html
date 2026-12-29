@@ -105,10 +105,14 @@
     <!-- Game Over Screen -->
     <div id="gameover-screen" class="overlay hidden">
       <div class="panel">
-        <div class="badge">EXPEDITION FAILED</div>
-        <h2>Herbarium Sealed</h2>
+        <div class="badge">SECTOR PAUSED</div>
+        <h2>Let's Try Again</h2>
+        <p id="fail-reason" class="subtitle">
+          Vitality ran out after a few mismatched contacts. No worries—take your time and retry this sector!
+        </p>
         <p class="final-score">Specimens Cataloged: <span id="final-score-value">0</span></p>
-        <button id="restart-btn" class="primary-btn">Play Again</button>
+        <button id="retry-level-btn" class="primary-btn">Retry Current Level</button>
+        <button id="restart-btn" class="secondary-btn">Restart Level 1</button>
       </div>
     </div>
   </div>

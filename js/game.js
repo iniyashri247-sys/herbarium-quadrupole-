@@ -306,6 +306,21 @@ export class HerbariumGame {
     this.callbacks.onHudUpdate(this.score, this.combo, this.lives, this.level, MAX_LEVEL);
   }
 
+  retryLevel() {
+    this.combo = 1;
+    this.lives = 3;
+    this.specimens = [];
+    this.particles = [];
+    this.spawnTimer = 0.5;
+    this.spawnInterval = Math.max(0.65, 1.45 - (this.level - 1) * 0.25);
+    this.player.x = this.width / 2;
+    this.player.y = this.height / 2;
+    this._resetIon();
+    this.lastTime = performance.now();
+    this._setState("playing");
+    this.callbacks.onHudUpdate(this.score, this.combo, this.lives, this.level, MAX_LEVEL);
+  }
+
   pause() {
     if (this.state !== "playing") return;
     this._setState("paused");

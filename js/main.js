@@ -27,6 +27,7 @@ const resumeBtn = document.getElementById("resume-btn");
 const restartPauseBtn = document.getElementById("restart-pause-btn");
 const nextLevelBtn = document.getElementById("next-level-btn");
 const playAgainWonBtn = document.getElementById("play-again-won-btn");
+const retryLevelBtn = document.getElementById("retry-level-btn");
 const restartBtn = document.getElementById("restart-btn");
 
 const overlays = {
@@ -93,6 +94,7 @@ resumeBtn.addEventListener("click", () => game.resume());
 restartPauseBtn.addEventListener("click", () => game.start());
 nextLevelBtn.addEventListener("click", () => game.nextLevel());
 playAgainWonBtn.addEventListener("click", () => game.start());
+retryLevelBtn.addEventListener("click", () => game.retryLevel());
 restartBtn.addEventListener("click", () => game.start());
 
 hudPauseBtn.addEventListener("click", () => {
