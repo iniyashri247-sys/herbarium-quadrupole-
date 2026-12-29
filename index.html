@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>G0617: Herbarium quadrupole</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="game-container">
+    <canvas id="game-canvas" width="900" height="620"></canvas>
+
+    <!-- HUD -->
+    <div id="hud" class="hidden">
+      <div class="hud-item">
+        <span class="hud-label">SPECIMENS</span>
+        <span id="score-value" class="hud-value">0</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">COMBO</span>
+        <span id="combo-value" class="hud-value">x1</span>
+      </div>
+      <div class="hud-item">
+        <span class="hud-label">VITALITY</span>
+        <span id="lives-value" class="hud-value">♥♥♥</span>
+      </div>
+    </div>
+
+    <!-- Start Screen -->
+    <div id="start-screen" class="overlay">
+      <div class="panel">
+        <div class="badge">EXPEDITION G0617</div>
+        <h1>Herbarium quadrupole</h1>
+        <p class="subtitle">
+          Align your 4-node botanical lens to catalog drifting specimens before they wither.
+        </p>
+        <div class="controls-grid">
+          <div><kbd>W A S D</kbd> or <kbd>Arrows</kbd> — Move</div>
+          <div><kbd>Q</kbd> / <kbd>E</kbd> or <kbd>Space</kbd> — Rotate Quadrupole</div>
+          <div><kbd>P</kbd> — Pause</div>
+        </div>
+        <button id="start-btn" class="primary-btn">Start Expedition</button>
+      </div>
+    </div>
+
+    <!-- Pause Screen -->
+    <div id="pause-screen" class="overlay hidden">
+      <div class="panel">
+        <h2>Expedition Paused</h2>
+        <button id="resume-btn" class="primary-btn">Resume</button>
+        <button id="restart-pause-btn" class="secondary-btn">Restart</button>
+      </div>
+    </div>
+
+    <!-- Game Over Screen -->
+    <div id="gameover-screen" class="overlay hidden">
+      <div class="panel">
+        <div class="badge">EXPEDITION COMPLETE</div>
+        <h2>Herbarium Sealed</h2>
+        <p class="final-score">Specimens Cataloged: <span id="final-score-value">0</span></p>
+        <button id="restart-btn" class="primary-btn">Play Again</button>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>

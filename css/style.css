@@ -1,0 +1,242 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: radial-gradient(circle at top, #13261d 0%, #09120e 70%);
+  color: #e8f3ea;
+  font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+#game-container {
+  position: relative;
+  width: min(94vw, 900px, calc(92dvh * 900 / 620));
+  aspect-ratio: 900 / 620;
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(132, 204, 152, 0.2);
+  background: #0b1712;
+  touch-action: none;
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (max-width: 640px) {
+  #game-container {
+    width: 96vw;
+    border-radius: 12px;
+  }
+
+  #hud {
+    top: 10px;
+    left: 10px;
+    right: 10px;
+  }
+
+  .hud-item {
+    padding: 6px 10px;
+  }
+
+  .hud-label {
+    font-size: 9px;
+  }
+
+  .hud-value {
+    font-size: 16px;
+  }
+
+  .panel {
+    padding: 22px 20px;
+    max-width: 92%;
+  }
+
+  h1 {
+    font-size: 24px;
+  }
+
+  h2 {
+    font-size: 20px;
+  }
+
+  .subtitle {
+    font-size: 13px;
+    margin-bottom: 14px;
+  }
+
+  .controls-grid {
+    padding: 10px 12px;
+    margin-bottom: 16px;
+    font-size: 12px;
+    gap: 5px;
+  }
+
+  .primary-btn,
+  .secondary-btn {
+    padding: 10px 20px;
+    font-size: 14px;
+  }
+}
+
+#hud {
+  position: absolute;
+  top: 16px;
+  left: 20px;
+  right: 20px;
+  display: flex;
+  justify-content: space-between;
+  pointer-events: none;
+  z-index: 5;
+}
+
+.hud-item {
+  background: rgba(11, 23, 18, 0.78);
+  border: 1px solid rgba(132, 204, 152, 0.28);
+  border-radius: 10px;
+  padding: 8px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  backdrop-filter: blur(6px);
+}
+
+.hud-label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #8ccca0;
+  font-weight: 700;
+}
+
+.hud-value {
+  font-size: 20px;
+  font-weight: 700;
+  color: #f2fbf4;
+}
+
+.overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(7, 15, 11, 0.78);
+  backdrop-filter: blur(6px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.hidden {
+  display: none !important;
+}
+
+.panel {
+  background: linear-gradient(160deg, #13281f 0%, #0d1c15 100%);
+  border: 1px solid rgba(132, 204, 152, 0.35);
+  border-radius: 18px;
+  padding: 36px 42px;
+  max-width: 460px;
+  text-align: center;
+  box-shadow: 0 18px 45px rgba(0, 0, 0, 0.55);
+}
+
+.badge {
+  display: inline-block;
+  font-size: 11px;
+  letter-spacing: 0.16em;
+  color: #8ee4a8;
+  background: rgba(142, 228, 168, 0.12);
+  border: 1px solid rgba(142, 228, 168, 0.3);
+  padding: 4px 12px;
+  border-radius: 999px;
+  margin-bottom: 14px;
+  font-weight: 700;
+}
+
+h1 {
+  font-size: 32px;
+  margin-bottom: 12px;
+  color: #f4fbf6;
+}
+
+h2 {
+  font-size: 26px;
+  margin-bottom: 16px;
+  color: #f4fbf6;
+}
+
+.subtitle {
+  font-size: 15px;
+  line-height: 1.5;
+  color: #b7d4c0;
+  margin-bottom: 22px;
+}
+
+.controls-grid {
+  background: rgba(0, 0, 0, 0.26);
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 24px;
+  font-size: 13px;
+  color: #cce5d3;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+kbd {
+  background: #1d3a2c;
+  border: 1px solid #3c6e54;
+  border-radius: 5px;
+  padding: 2px 7px;
+  font-family: inherit;
+  font-size: 12px;
+  color: #e8f7ec;
+}
+
+.primary-btn,
+.secondary-btn {
+  cursor: pointer;
+  border: none;
+  border-radius: 10px;
+  padding: 12px 26px;
+  font-size: 15px;
+  font-weight: 700;
+  transition: transform 0.12s ease, filter 0.12s ease;
+}
+
+.primary-btn {
+  background: linear-gradient(135deg, #4cd17d 0%, #2ca35a 100%);
+  color: #07140d;
+}
+
+.secondary-btn {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e8f3ea;
+  margin-left: 10px;
+}
+
+.primary-btn:hover,
+.secondary-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+.final-score {
+  font-size: 17px;
+  color: #bfe2c9;
+  margin-bottom: 24px;
+}
+
+#final-score-value {
+  color: #6df09c;
+  font-weight: 700;
+}
