@@ -9,8 +9,8 @@ const LOGICAL_WIDTH = 900;
 const LOGICAL_HEIGHT = 620;
 const MAX_DT = 0.05;
 
-const MAX_LEVEL = 3;
-const LEVEL_TARGETS = [5, 12, 20];
+const MAX_LEVEL = 4;
+const LEVEL_TARGETS = [5, 12, 20, 30];
 const TIDE_DURATION = 16; // generous 16s per phase so beginners have plenty of time
 
 export class HerbariumGame {
@@ -132,8 +132,11 @@ export class HerbariumGame {
           this.player.targetAngle += Math.PI / 2;
           this.selectedStationIndex =
             (this.selectedStationIndex + 1) % this.stations.length;
-        } else if (key === "1" || key === "2" || key === "3") {
-          this.selectedStationIndex = Number(key) - 1;
+        } else if (key === "1" || key === "2" || key === "3" || key === "4") {
+          const idx = Number(key) - 1;
+          if (idx < this.stations.length) {
+            this.selectedStationIndex = idx;
+          }
         } else if (key === " ") {
           e.preventDefault();
           this.player.targetAngle += Math.PI / 2;
@@ -238,7 +241,7 @@ export class HerbariumGame {
       if (this.spore) {
         this.spore.vy = 32;
       }
-    } else {
+    } else if (level === 3) {
       // Level 3: different winding route (low-high-low), 3 stations, 2 slow staggered spores, 16s tide
       this.tideDuration = TIDE_DURATION;
       this.ionRoute = [
@@ -254,12 +257,30 @@ export class HerbariumGame {
         { id: "Q3", x: 645, y: 395, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
       ];
       this.sporeEnabled = true;
+    } else {
+      // Level 4: longer 4-station route, modestly faster 12s tide, 2 slow spores
+      this.tideDuration = 12;
+      this.ionRoute = [
+        { x: 112, y: 310, label: "SOURCE" },
+        { x: 225, y: 190, label: "Q1" },
+        { x: 370, y: 415, label: "Q2" },
+        { x: 520, y: 190, label: "Q3" },
+        { x: 660, y: 415, label: "Q4" },
+        { x: 788, y: 310, label: "TARGET" }
+      ];
+      this.stations = [
+        { id: "Q1", x: 225, y: 190, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
+        { id: "Q2", x: 370, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
+        { id: "Q3", x: 520, y: 190, radius: 24, active: false, pulse: 0, nextLabel: "Q4" },
+        { id: "Q4", x: 660, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
+      ];
+      this.sporeEnabled = true;
     }
     this.ionSource = this.ionRoute[0];
     this.ionEntrance = this.ionRoute[1];
     this.tideTimer = this.tideDuration;
 
-    // Configure per-level spore hazards (0 on L1, 1 on L2, 2 staggered on L3)
+    // Configure per-level spore hazards (0 on L1, 1 on L2, 2 staggered on L3 & L4)
     if (level === 2) {
       this.spores = [
         { x: 545, y: 260, minY: 225, maxY: 425, vy: 32, radius: 14, pulse: 0 }
@@ -268,6 +289,11 @@ export class HerbariumGame {
       this.spores = [
         { x: 348, y: 245, minY: 225, maxY: 405, vy: 30, radius: 13, pulse: 0 },
         { x: 548, y: 385, minY: 215, maxY: 405, vy: -34, radius: 13, pulse: 1.5 }
+      ];
+    } else if (level === 4) {
+      this.spores = [
+        { x: 298, y: 255, minY: 220, maxY: 400, vy: 30, radius: 13, pulse: 0 },
+        { x: 590, y: 365, minY: 220, maxY: 400, vy: -32, radius: 13, pulse: 1.8 }
       ];
     } else {
       this.spores = [];
@@ -982,6 +1008,12 @@ export class HerbariumGame {
       const stateLabel = st.active ? `ALIGNED → ${st.nextLabel}` : "BYPASS";
       ctx.fillStyle = st.active ? "#4cd17d" : selected ? "#f5c542" : "#b8d6cc";
       ctx.fillText(stateLabel, st.x, st.y + st.radius + 18);
+
+      // Highlight the route's upcoming next station clearly
+      if (i === this.ion.segment) {
+        ctx.fillStyle = "#8ce8db";
+        ctx.fillText("▼ NEXT", st.x, st.y - st.radius - 12);
+      }
     }
 
     // Brief visible feedback banner near top-center below title
