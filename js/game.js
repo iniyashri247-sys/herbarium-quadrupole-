@@ -569,6 +569,8 @@ export class HerbariumGame {
           // Guided smoothly into the next tube segment
           this.ion.segment += 1;
           this.ion.progress = 0;
+          this.ion.x = approachingStation.x;
+          this.ion.y = approachingStation.y;
           this.ion.waitingAt = null;
           approachingStation.pulse = 1;
           this._emitParticles(approachingStation.x, approachingStation.y, "#4cd17d", 14);
