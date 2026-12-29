@@ -1,3 +1,5 @@
+import { LEVELS } from "./levels.js";
+
 const SPECIMEN_TYPES = [
   { name: "Fern", color: "#4cd17d", glow: "rgba(76, 209, 125, 0.45)" },
   { name: "Orchid", color: "#e86ed0", glow: "rgba(232, 110, 208, 0.45)" },
@@ -9,7 +11,7 @@ const LOGICAL_WIDTH = 900;
 const LOGICAL_HEIGHT = 620;
 const MAX_DT = 0.05;
 
-const MAX_LEVEL = 5;
+const MAX_LEVEL = LEVELS.length;
 const LEVEL_TARGETS = [5, 12, 20, 30, 40];
 const TIDE_DURATION = 16; // generous 16s per phase so beginners have plenty of time
 
@@ -208,119 +210,32 @@ export class HerbariumGame {
   }
 
   _configureLevel(level) {
-    if (level === 1) {
-      // Gentle tutorial: short route, 2 stations, no moving spores, slow 30s tide
-      this.tideDuration = 30;
-      this.ionRoute = [
-        { x: 112, y: 310, label: "SOURCE" },
-        { x: 310, y: 310, label: "Q1" },
-        { x: 560, y: 310, label: "Q2" },
-        { x: 788, y: 310, label: "TARGET" }
-      ];
-      this.stations = [
-        { id: "Q1", x: 310, y: 310, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
-        { id: "Q2", x: 560, y: 310, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
-      ];
-      this.sporeEnabled = false;
-    } else if (level === 2) {
-      // Level 2: slightly longer winding route, 3 stations, 1 slow predictable spore, generous 22s tide
-      this.tideDuration = 22;
-      this.ionRoute = [
-        { x: 112, y: 310, label: "SOURCE" },
-        { x: 245, y: 195, label: "Q1" },
-        { x: 450, y: 310, label: "Q2" },
-        { x: 645, y: 415, label: "Q3" },
-        { x: 788, y: 310, label: "TARGET" }
-      ];
-      this.stations = [
-        { id: "Q1", x: 245, y: 195, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
-        { id: "Q2", x: 450, y: 310, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
-        { id: "Q3", x: 645, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
-      ];
-      this.sporeEnabled = true;
-      if (this.spore) {
-        this.spore.vy = 32;
-      }
-    } else if (level === 3) {
-      // Level 3: different winding route (low-high-low), 3 stations, 2 slow staggered spores, 16s tide
-      this.tideDuration = TIDE_DURATION;
-      this.ionRoute = [
-        { x: 112, y: 310, label: "SOURCE" },
-        { x: 245, y: 420, label: "Q1" },
-        { x: 450, y: 200, label: "Q2" },
-        { x: 645, y: 395, label: "Q3" },
-        { x: 788, y: 310, label: "TARGET" }
-      ];
-      this.stations = [
-        { id: "Q1", x: 245, y: 420, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
-        { id: "Q2", x: 450, y: 200, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
-        { id: "Q3", x: 645, y: 395, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
-      ];
-      this.sporeEnabled = true;
-    } else if (level === 4) {
-      // Level 4: longer 4-station route, modestly faster 12s tide, 2 slow spores
-      this.tideDuration = 12;
-      this.ionRoute = [
-        { x: 112, y: 310, label: "SOURCE" },
-        { x: 225, y: 190, label: "Q1" },
-        { x: 370, y: 415, label: "Q2" },
-        { x: 520, y: 190, label: "Q3" },
-        { x: 660, y: 415, label: "Q4" },
-        { x: 788, y: 310, label: "TARGET" }
-      ];
-      this.stations = [
-        { id: "Q1", x: 225, y: 190, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
-        { id: "Q2", x: 370, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
-        { id: "Q3", x: 520, y: 190, radius: 24, active: false, pulse: 0, nextLabel: "Q4" },
-        { id: "Q4", x: 660, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
-      ];
-      this.sporeEnabled = true;
-    } else {
-      // Level 5: friendly finale combining familiar route, 12s tide, and 2 slow staggered spores
-      this.tideDuration = 12;
-      this.ionRoute = [
-        { x: 112, y: 310, label: "SOURCE" },
-        { x: 225, y: 420, label: "Q1" },
-        { x: 375, y: 195, label: "Q2" },
-        { x: 525, y: 415, label: "Q3" },
-        { x: 665, y: 200, label: "Q4" },
-        { x: 788, y: 310, label: "TARGET" }
-      ];
-      this.stations = [
-        { id: "Q1", x: 225, y: 420, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
-        { id: "Q2", x: 375, y: 195, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
-        { id: "Q3", x: 525, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "Q4" },
-        { id: "Q4", x: 665, y: 200, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
-      ];
-      this.sporeEnabled = true;
+    const index = Math.max(0, Math.min(LEVELS.length - 1, level - 1));
+    const data = LEVELS[index];
+
+    this.tideDuration = data.tideDuration;
+    this.ionRoute = data.route.map((pt) => ({ ...pt }));
+
+    this.stations = [];
+    for (let i = 0; i < data.stationCount; i++) {
+      const pt = this.ionRoute[i + 1];
+      const nextPt = this.ionRoute[i + 2];
+      this.stations.push({
+        id: pt.label,
+        x: pt.x,
+        y: pt.y,
+        radius: 24,
+        active: false,
+        pulse: 0,
+        nextLabel: nextPt ? nextPt.label : "TARGET"
+      });
     }
+
+    this.spores = data.spores.map((sp) => ({ ...sp }));
+    this.sporeEnabled = this.spores.length > 0;
     this.ionSource = this.ionRoute[0];
     this.ionEntrance = this.ionRoute[1];
     this.tideTimer = this.tideDuration;
-
-    // Configure per-level spore hazards (0 on L1, 1 on L2, 2 staggered on L3-L5)
-    if (level === 2) {
-      this.spores = [
-        { x: 545, y: 260, minY: 225, maxY: 425, vy: 32, radius: 14, pulse: 0 }
-      ];
-    } else if (level === 3) {
-      this.spores = [
-        { x: 348, y: 245, minY: 225, maxY: 405, vy: 30, radius: 13, pulse: 0 },
-        { x: 548, y: 385, minY: 215, maxY: 405, vy: -34, radius: 13, pulse: 1.5 }
-      ];
-    } else if (level === 4) {
-      this.spores = [
-        { x: 298, y: 255, minY: 220, maxY: 400, vy: 30, radius: 13, pulse: 0 },
-        { x: 590, y: 365, minY: 220, maxY: 400, vy: -32, radius: 13, pulse: 1.8 }
-      ];
-    } else if (level === 5) {
-      this.spores = [
-        { x: 300, y: 360, minY: 220, maxY: 405, vy: -32, radius: 13, pulse: 0 },
-        { x: 595, y: 255, minY: 220, maxY: 405, vy: 34, radius: 13, pulse: 1.4 }
-      ];
-    } else {
-      this.spores = [];
-    }
   }
 
   _resetIon() {
