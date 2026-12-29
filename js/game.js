@@ -337,25 +337,165 @@ export class HerbariumGame {
 
   _drawBackground() {
     const ctx = this.ctx;
-    ctx.fillStyle = "#0b1712";
-    ctx.fillRect(0, 0, this.width, this.height);
+    const w = this.width;
+    const h = this.height;
 
-    // Subtle botanical grid
-    ctx.strokeStyle = "rgba(132, 204, 152, 0.06)";
-    ctx.lineWidth = 1;
-    const step = 45;
-    for (let x = 0; x < this.width; x += step) {
+    // 1. Calm, high-contrast conservatory backdrop
+    const bgGrad = ctx.createLinearGradient(0, 0, 0, h);
+    bgGrad.addColorStop(0, "#102422");
+    bgGrad.addColorStop(0.75, "#152f2a");
+    bgGrad.addColorStop(1, "#0e1f1b");
+    ctx.fillStyle = bgGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // 2. Glass conservatory arches & mullions
+    ctx.save();
+    ctx.strokeStyle = "rgba(182, 224, 206, 0.16)";
+    ctx.lineWidth = 2;
+
+    // Vertical glass panes
+    for (let x = 90; x < w; x += 90) {
       ctx.beginPath();
-      ctx.moveTo(x, 0);
-      ctx.lineTo(x, this.height);
+      ctx.moveTo(x, 60);
+      ctx.lineTo(x, h - 56);
       ctx.stroke();
     }
-    for (let y = 0; y < this.height; y += step) {
+
+    // Horizontal transom bars
+    for (const y of [130, 260, 390, 520]) {
       ctx.beginPath();
-      ctx.moveTo(0, y);
-      ctx.lineTo(this.width, y);
+      ctx.moveTo(40, y);
+      ctx.lineTo(w - 40, y);
       ctx.stroke();
     }
+
+    // Outer glass conservatory frame with arched roof
+    ctx.strokeStyle = "rgba(182, 224, 206, 0.42)";
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.moveTo(36, h - 42);
+    ctx.lineTo(36, 120);
+    ctx.quadraticCurveTo(w / 2, -16, w - 36, 120);
+    ctx.lineTo(w - 36, h - 42);
+    ctx.closePath();
+    ctx.stroke();
+
+    // Subtle botanical planter ledge
+    ctx.fillStyle = "rgba(11, 24, 20, 0.85)";
+    ctx.fillRect(36, h - 42, w - 72, 28);
+    ctx.restore();
+
+    // 3. Winding Ion Tube path (Source -> Target)
+    const tubePoints = [
+      { x: 112, y: 310 },
+      { x: 245, y: 175 },
+      { x: 420, y: 175 },
+      { x: 480, y: 435 },
+      { x: 645, y: 435 },
+      { x: 788, y: 310 }
+    ];
+
+    const traceTube = () => {
+      ctx.beginPath();
+      ctx.moveTo(tubePoints[0].x, tubePoints[0].y);
+      ctx.bezierCurveTo(155, 210, 195, 175, tubePoints[1].x, tubePoints[1].y);
+      ctx.lineTo(tubePoints[2].x, tubePoints[2].y);
+      ctx.bezierCurveTo(500, 175, 405, 435, tubePoints[3].x, tubePoints[3].y);
+      ctx.lineTo(tubePoints[4].x, tubePoints[4].y);
+      ctx.bezierCurveTo(715, 435, 735, 310, tubePoints[5].x, tubePoints[5].y);
+    };
+
+    ctx.save();
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    // Outer glass wall of ion tube
+    traceTube();
+    ctx.strokeStyle = "rgba(196, 232, 224, 0.34)";
+    ctx.lineWidth = 42;
+    ctx.stroke();
+
+    // Inner hollow channel
+    traceTube();
+    ctx.strokeStyle = "rgba(12, 30, 29, 0.9)";
+    ctx.lineWidth = 30;
+    ctx.stroke();
+
+    // Calm glowing ion stream (dashed guide showing direction)
+    traceTube();
+    ctx.strokeStyle = "rgba(110, 231, 212, 0.55)";
+    ctx.lineWidth = 4;
+    ctx.setLineDash([12, 14]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.restore();
+
+    // 4. SOURCE emitter (left)
+    ctx.save();
+    ctx.fillStyle = "#18332f";
+    ctx.strokeStyle = "#f5c542";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(112, 310, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = "#f5c542";
+    ctx.beginPath();
+    ctx.arc(112, 310, 13, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 5. TARGET receptor (right)
+    ctx.save();
+    ctx.fillStyle = "#18332f";
+    ctx.strokeStyle = "#4cd17d";
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.arc(788, 310, 32, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.strokeStyle = "rgba(76, 209, 125, 0.7)";
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.arc(788, 310, 20, 0, Math.PI * 2);
+    ctx.stroke();
+
+    ctx.fillStyle = "#4cd17d";
+    ctx.beginPath();
+    ctx.arc(788, 310, 10, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+
+    // 6. Simple, high-contrast labels
+    ctx.save();
+    ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+
+    // Label helper
+    const drawLabel = (text, x, y, color = "#e6f5ee") => {
+      const metrics = ctx.measureText(text);
+      const padX = 10;
+      const boxW = metrics.width + padX * 2;
+      const boxH = 24;
+      ctx.fillStyle = "rgba(9, 21, 18, 0.85)";
+      ctx.strokeStyle = "rgba(182, 224, 206, 0.35)";
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.roundRect(x - boxW / 2, y - boxH / 2, boxW, boxH, 6);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.textBaseline = "middle";
+      ctx.fillText(text, x, y);
+    };
+
+    drawLabel("SOURCE", 112, 362, "#f5c542");
+    drawLabel("ION TUBE →", 332, 136, "#8ce8db");
+    drawLabel("TARGET", 788, 362, "#4cd17d");
+    drawLabel("BOTANICAL GLASS CONSERVATORY · G0617", w / 2, 54, "#cbe8dc");
+    ctx.restore();
   }
 
   _drawQuadrupole() {
