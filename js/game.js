@@ -38,25 +38,36 @@ export class HerbariumGame {
       targetAngle: 0
     };
 
-    // Single drifting ion moving from SOURCE toward the tube entrance
-    this.ionSource = { x: 112, y: 310 };
-    this.ionEntrance = { x: 245, y: 175 };
+    // Single drifting ion moving along the route: SOURCE -> Q1 -> Q2 -> Q3 -> TARGET
+    this.ionRoute = [
+      { x: 112, y: 310, label: "SOURCE" },
+      { x: 245, y: 175, label: "Q1" },
+      { x: 450, y: 305, label: "Q2" },
+      { x: 645, y: 435, label: "Q3" },
+      { x: 788, y: 310, label: "TARGET" }
+    ];
+    this.ionSource = this.ionRoute[0];
+    this.ionEntrance = this.ionRoute[1];
     this.ion = {
       x: this.ionSource.x,
       y: this.ionSource.y,
       radius: 10,
-      speed: 48, // slow, predictable px/sec
+      speed: 52, // slow, predictable px/sec
+      segment: 0, // 0: SOURCE->Q1, 1: Q1->Q2, 2: Q2->Q3, 3: Q3->TARGET
       progress: 0,
+      waitingAt: null,
       pulse: 0
     };
 
     // Simple quadrupole stations placed along the winding ion tube
     this.stations = [
-      { id: "Q1", x: 245, y: 175, radius: 24, active: false, pulse: 0 },
-      { id: "Q2", x: 450, y: 305, radius: 24, active: false, pulse: 0 },
-      { id: "Q3", x: 645, y: 435, radius: 24, active: false, pulse: 0 }
+      { id: "Q1", x: 245, y: 175, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
+      { id: "Q2", x: 450, y: 305, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
+      { id: "Q3", x: 645, y: 435, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
     ];
     this.selectedStationIndex = 0;
+    this.feedbackText = "";
+    this.feedbackTimer = 0;
 
     this.specimens = [];
     this.particles = [];
@@ -176,24 +187,36 @@ export class HerbariumGame {
     }
   }
 
+  _showFeedback(text) {
+    this.feedbackText = text;
+    this.feedbackTimer = 1.6;
+  }
+
   activateStation(index) {
     const st = this.stations[index];
     if (!st) return;
     st.active = !st.active;
     st.pulse = 1;
-    this._emitParticles(st.x, st.y, st.active ? "#4cd17d" : "#8ce8db", 10);
+    this._emitParticles(st.x, st.y, st.active ? "#4cd17d" : "#f5c542", 10);
+    this._showFeedback(
+      st.active ? `${st.id} ALIGNED → ${st.nextLabel}` : `${st.id} set to BYPASS`
+    );
   }
 
   _resetIon() {
     this.ion.x = this.ionSource.x;
     this.ion.y = this.ionSource.y;
+    this.ion.segment = 0;
     this.ion.progress = 0;
+    this.ion.waitingAt = null;
     this.ion.pulse = 0;
     this.stations.forEach((st) => {
       st.active = false;
       st.pulse = 0;
     });
     this.selectedStationIndex = 0;
+    this.feedbackText = "";
+    this.feedbackTimer = 0;
   }
 
   start() {
@@ -323,15 +346,61 @@ export class HerbariumGame {
     // Smooth quadrupole rotation
     this.player.angle += (this.player.targetAngle - this.player.angle) * Math.min(1, dt * 14);
 
-    // Move the single drifting ion slowly & predictably from SOURCE to tube entrance
-    const dxIon = this.ionEntrance.x - this.ionSource.x;
-    const dyIon = this.ionEntrance.y - this.ionSource.y;
-    const ionDist = Math.hypot(dxIon, dyIon) || 1;
+    // Move the single drifting ion along SOURCE -> Q1 -> Q2 -> Q3 -> TARGET
     this.ion.pulse += dt * 4;
-    if (this.ion.progress < 1) {
-      this.ion.progress = Math.min(1, this.ion.progress + (this.ion.speed * dt) / ionDist);
-      this.ion.x = this.ionSource.x + dxIon * this.ion.progress;
-      this.ion.y = this.ionSource.y + dyIon * this.ion.progress;
+    if (this.feedbackTimer > 0) {
+      this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
+    }
+
+    if (this.ion.segment < this.ionRoute.length - 1) {
+      const from = this.ionRoute[this.ion.segment];
+      const to = this.ionRoute[this.ion.segment + 1];
+      const segDx = to.x - from.x;
+      const segDy = to.y - from.y;
+      const segDist = Math.hypot(segDx, segDy) || 1;
+
+      // Forgiving check against upcoming station
+      const stationIndex = this.ion.segment;
+      const approachingStation =
+        stationIndex < this.stations.length ? this.stations[stationIndex] : null;
+      const distToTo = Math.hypot(to.x - this.ion.x, to.y - this.ion.y);
+      const forgivingRadius = approachingStation
+        ? approachingStation.radius + this.ion.radius + 18
+        : 24;
+
+      if (approachingStation && distToTo <= forgivingRadius) {
+        if (approachingStation.active) {
+          // Guided smoothly into the next tube segment
+          this.ion.segment += 1;
+          this.ion.progress = 0;
+          this.ion.waitingAt = null;
+          approachingStation.pulse = 1;
+          this._emitParticles(approachingStation.x, approachingStation.y, "#4cd17d", 14);
+          this._showFeedback(`Ion guided: ${approachingStation.id} → ${approachingStation.nextLabel}`);
+        } else {
+          // Wait forgivingly at the station until player aligns it
+          this.ion.waitingAt = approachingStation.id;
+          this._showFeedback(`Align ${approachingStation.id} (Click / Space)`);
+        }
+      } else {
+        this.ion.waitingAt = null;
+        this.ion.progress = Math.min(1, this.ion.progress + (this.ion.speed * dt) / segDist);
+        this.ion.x = from.x + segDx * this.ion.progress;
+        this.ion.y = from.y + segDy * this.ion.progress;
+
+        // Reached TARGET!
+        if (this.ion.segment === this.ionRoute.length - 2 && this.ion.progress >= 1) {
+          this.score += 5;
+          this._emitParticles(to.x, to.y, "#4cd17d", 24);
+          this.callbacks.onHudUpdate(this.score, this.combo, this.lives, this.level, MAX_LEVEL);
+          if (this.level >= MAX_LEVEL) {
+            this._setState("game-won");
+          } else {
+            this._setState("level-complete");
+          }
+          return;
+        }
+      }
     }
 
     // Decay station pulse animation
@@ -740,11 +809,28 @@ export class HerbariumGame {
       ctx.fillStyle = st.active ? "#eafff1" : "#d8f3ec";
       ctx.fillText(st.id, st.x, st.y);
 
-      // Selected / Active status caption
-      if (selected || st.active) {
-        ctx.fillStyle = selected ? "#f5c542" : "#4cd17d";
-        ctx.fillText(st.active ? "ON" : "SELECTED", st.x, st.y + st.radius + 19);
-      }
+      // Clearly labeled alignment state (ALIGNED -> next vs BYPASS)
+      const stateLabel = st.active ? `ALIGNED → ${st.nextLabel}` : "BYPASS";
+      ctx.fillStyle = st.active ? "#4cd17d" : selected ? "#f5c542" : "#b8d6cc";
+      ctx.fillText(stateLabel, st.x, st.y + st.radius + 18);
+    }
+
+    // Brief visible feedback banner near top-center below title
+    if (this.feedbackTimer > 0 && this.feedbackText) {
+      const alpha = Math.min(1, this.feedbackTimer);
+      ctx.globalAlpha = alpha;
+      ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
+      const tw = ctx.measureText(this.feedbackText).width + 24;
+      ctx.fillStyle = "rgba(9, 24, 20, 0.9)";
+      ctx.strokeStyle = "rgba(76, 209, 125, 0.65)";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.roundRect(this.width / 2 - tw / 2, 76, tw, 28, 8);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = "#eafff1";
+      ctx.fillText(this.feedbackText, this.width / 2, 90);
+      ctx.globalAlpha = 1;
     }
 
     // Short on-screen control hint along the bottom ledge
