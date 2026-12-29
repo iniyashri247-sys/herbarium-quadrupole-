@@ -11,6 +11,7 @@ const MAX_DT = 0.05;
 
 const MAX_LEVEL = 3;
 const LEVEL_TARGETS = [5, 12, 20];
+const TIDE_DURATION = 16; // generous 16s per phase so beginners have plenty of time
 
 export class HerbariumGame {
   constructor(canvas, callbacks) {
@@ -217,6 +218,8 @@ export class HerbariumGame {
     this.selectedStationIndex = 0;
     this.feedbackText = "";
     this.feedbackTimer = 0;
+    this.tidePhase = "FLOOD";
+    this.tideTimer = TIDE_DURATION;
   }
 
   start() {
@@ -346,11 +349,26 @@ export class HerbariumGame {
     // Smooth quadrupole rotation
     this.player.angle += (this.player.targetAngle - this.player.angle) * Math.min(1, dt * 14);
 
-    // Move the single drifting ion along SOURCE -> Q1 -> Q2 -> Q3 -> TARGET
+    // Slow, clearly announced FLOOD / EBB tide countdown
+    this.tideTimer -= dt;
+    if (this.tideTimer <= 0) {
+      this.tidePhase = this.tidePhase === "FLOOD" ? "EBB" : "FLOOD";
+      this.tideTimer = TIDE_DURATION;
+      this._showFeedback(
+        this.tidePhase === "FLOOD"
+          ? "TIDE SHIFT: FLOOD → (Align stations FORWARD)"
+          : "TIDE SHIFT: EBB ← (Current reversed! Set stations to BYPASS)"
+      );
+    }
+
+    // Move the single drifting ion along SOURCE -> Q1 -> Q2 -> Q3 -> TARGET (or reverse in EBB)
     this.ion.pulse += dt * 4;
     if (this.feedbackTimer > 0) {
       this.feedbackTimer = Math.max(0, this.feedbackTimer - dt);
     }
+
+    const tideIsFlood = this.tidePhase === "FLOOD";
+    const requiredActive = tideIsFlood; // FLOOD requires ALIGNED (true); EBB adapts to BYPASS (false)
 
     if (this.ion.segment < this.ionRoute.length - 1) {
       const from = this.ionRoute[this.ion.segment];
@@ -369,18 +387,23 @@ export class HerbariumGame {
         : 24;
 
       if (approachingStation && distToTo <= forgivingRadius) {
-        if (approachingStation.active) {
+        if (approachingStation.active === requiredActive) {
           // Guided smoothly into the next tube segment
           this.ion.segment += 1;
           this.ion.progress = 0;
           this.ion.waitingAt = null;
           approachingStation.pulse = 1;
           this._emitParticles(approachingStation.x, approachingStation.y, "#4cd17d", 14);
-          this._showFeedback(`Ion guided: ${approachingStation.id} → ${approachingStation.nextLabel}`);
+          this._showFeedback(
+            `Ion guided (${this.tidePhase}): ${approachingStation.id} → ${approachingStation.nextLabel}`
+          );
         } else {
           // Pause the ion safely and explain clearly which station needs adjustment
           this.ion.waitingAt = approachingStation.id;
-          this.feedbackText = `Paused at ${approachingStation.id} — switch ${approachingStation.id} to ALIGNED → ${approachingStation.nextLabel} (Click / Space)`;
+          const neededLabel = requiredActive
+            ? `ALIGNED → ${approachingStation.nextLabel}`
+            : "BYPASS";
+          this.feedbackText = `${this.tidePhase} tide: pause at ${approachingStation.id} — set to ${neededLabel} (Click / Space)`;
           this.feedbackTimer = 1.0;
         }
       } else {
@@ -850,6 +873,24 @@ export class HerbariumGame {
       this.width / 2,
       this.height - 28
     );
+
+    // Clear FLOOD / EBB tide phase & countdown badge
+    const secs = Math.ceil(this.tideTimer);
+    const isFlood = this.tidePhase === "FLOOD";
+    const tideText = isFlood
+      ? `TIDE: FLOOD →  ·  Reverses in ${secs}s  ·  Need: ALIGNED`
+      : `TIDE: EBB ←  ·  Reverses in ${secs}s  ·  Need: BYPASS`;
+    ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+    const badgeW = ctx.measureText(tideText).width + 24;
+    ctx.fillStyle = isFlood ? "rgba(18, 52, 46, 0.9)" : "rgba(54, 42, 18, 0.9)";
+    ctx.strokeStyle = isFlood ? "#4cd17d" : "#f5c542";
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    ctx.roundRect(this.width / 2 - badgeW / 2, 110, badgeW, 24, 7);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = isFlood ? "#b8f7cf" : "#ffe6a1";
+    ctx.fillText(tideText, this.width / 2, 122);
     ctx.restore();
   }
 
