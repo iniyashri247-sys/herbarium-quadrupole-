@@ -239,28 +239,39 @@ export class HerbariumGame {
         this.spore.vy = 32;
       }
     } else {
-      // Level 3: full winding route, 3 stations, moving spore hazard, 16s tide
+      // Level 3: different winding route (low-high-low), 3 stations, 2 slow staggered spores, 16s tide
       this.tideDuration = TIDE_DURATION;
       this.ionRoute = [
         { x: 112, y: 310, label: "SOURCE" },
-        { x: 245, y: 175, label: "Q1" },
-        { x: 450, y: 305, label: "Q2" },
-        { x: 645, y: 435, label: "Q3" },
+        { x: 245, y: 420, label: "Q1" },
+        { x: 450, y: 200, label: "Q2" },
+        { x: 645, y: 395, label: "Q3" },
         { x: 788, y: 310, label: "TARGET" }
       ];
       this.stations = [
-        { id: "Q1", x: 245, y: 175, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
-        { id: "Q2", x: 450, y: 305, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
-        { id: "Q3", x: 645, y: 435, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
+        { id: "Q1", x: 245, y: 420, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
+        { id: "Q2", x: 450, y: 200, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
+        { id: "Q3", x: 645, y: 395, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
       ];
       this.sporeEnabled = true;
-      if (this.spore) {
-        this.spore.vy = 42;
-      }
     }
     this.ionSource = this.ionRoute[0];
     this.ionEntrance = this.ionRoute[1];
     this.tideTimer = this.tideDuration;
+
+    // Configure per-level spore hazards (0 on L1, 1 on L2, 2 staggered on L3)
+    if (level === 2) {
+      this.spores = [
+        { x: 545, y: 260, minY: 225, maxY: 425, vy: 32, radius: 14, pulse: 0 }
+      ];
+    } else if (level === 3) {
+      this.spores = [
+        { x: 348, y: 245, minY: 225, maxY: 405, vy: 30, radius: 13, pulse: 0 },
+        { x: 548, y: 385, minY: 215, maxY: 405, vy: -34, radius: 13, pulse: 1.5 }
+      ];
+    } else {
+      this.spores = [];
+    }
   }
 
   _resetIon() {
@@ -455,16 +466,18 @@ export class HerbariumGame {
       }
     }
 
-    // Update spore-drift hazard (disabled on Level 1 tutorial)
-    if (this.sporeEnabled) {
-      this.spore.pulse += dt * 3.5;
-      this.spore.y += this.spore.vy * dt;
-      if (this.spore.y > this.spore.maxY) {
-        this.spore.y = this.spore.maxY;
-        this.spore.vy = -Math.abs(this.spore.vy);
-      } else if (this.spore.y < this.spore.minY) {
-        this.spore.y = this.spore.minY;
-        this.spore.vy = Math.abs(this.spore.vy);
+    // Update spore-drift hazards (0 on L1, 1 on L2, 2 staggered on L3)
+    if (this.sporeEnabled && this.spores && this.spores.length > 0) {
+      for (const sp of this.spores) {
+        sp.pulse += dt * 3.5;
+        sp.y += sp.vy * dt;
+        if (sp.y > sp.maxY) {
+          sp.y = sp.maxY;
+          sp.vy = -Math.abs(sp.vy);
+        } else if (sp.y < sp.minY) {
+          sp.y = sp.minY;
+          sp.vy = Math.abs(sp.vy);
+        }
       }
 
       if (this.sporeCooldown > 0) {
@@ -475,16 +488,18 @@ export class HerbariumGame {
         return; // Briefly pause ion progress without punishing the player
       }
 
-      // Friendly collision check with spore-drift hazard
+      // Friendly collision check with each spore-drift hazard
       if (this.sporeCooldown <= 0) {
-        const sporeDist = Math.hypot(this.ion.x - this.spore.x, this.ion.y - this.spore.y);
-        if (sporeDist <= this.ion.radius + this.spore.radius) {
-          this.sporePauseTimer = 1.6;
-          this.sporeCooldown = 3.2;
-          this._emitParticles(this.ion.x, this.ion.y, "#e86ed0", 12);
-          this.feedbackText = "Spore drift! Ion paused briefly — no life lost.";
-          this.feedbackTimer = 2.0;
-          return;
+        for (const sp of this.spores) {
+          const sporeDist = Math.hypot(this.ion.x - sp.x, this.ion.y - sp.y);
+          if (sporeDist <= this.ion.radius + sp.radius) {
+            this.sporePauseTimer = 1.6;
+            this.sporeCooldown = 3.2;
+            this._emitParticles(this.ion.x, this.ion.y, "#e86ed0", 12);
+            this.feedbackText = "Spore drift! Ion paused briefly — no life lost.";
+            this.feedbackTimer = 2.0;
+            return;
+          }
         }
       }
     }
@@ -1017,34 +1032,37 @@ export class HerbariumGame {
   }
 
   _drawSpore() {
-    if (!this.sporeEnabled) return;
+    if (!this.sporeEnabled || !this.spores || this.spores.length === 0) return;
     const ctx = this.ctx;
-    const { x, y, radius, pulse } = this.spore;
-    const r = radius + Math.sin(pulse) * 2;
 
-    ctx.save();
-    // Soft outer drift cloud
-    ctx.beginPath();
-    ctx.arc(x, y, r + 6, 0, Math.PI * 2);
-    ctx.fillStyle = "rgba(232, 110, 208, 0.18)";
-    ctx.fill();
+    for (const sp of this.spores) {
+      const { x, y, radius, pulse } = sp;
+      const r = radius + Math.sin(pulse) * 2;
 
-    // Spore core
-    ctx.fillStyle = "#c95db6";
-    ctx.strokeStyle = "#f7c2ec";
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
+      ctx.save();
+      // Soft outer drift cloud
+      ctx.beginPath();
+      ctx.arc(x, y, r + 6, 0, Math.PI * 2);
+      ctx.fillStyle = "rgba(232, 110, 208, 0.18)";
+      ctx.fill();
 
-    // Subtle label
-    ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillStyle = "#ffe3f9";
-    ctx.fillText("SPORE", x, y + r + 13);
-    ctx.restore();
+      // Spore core
+      ctx.fillStyle = "#c95db6";
+      ctx.strokeStyle = "#f7c2ec";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(x, y, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Subtle label
+      ctx.font = "700 10px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillStyle = "#ffe3f9";
+      ctx.fillText("SPORE", x, y + r + 13);
+      ctx.restore();
+    }
   }
 
   draw() {
