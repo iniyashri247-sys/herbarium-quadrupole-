@@ -72,6 +72,10 @@ export class HerbariumGame {
     this.feedbackText = "";
     this.feedbackTimer = 0;
 
+    // Optional browser-safe Web Audio sound effects (no external assets)
+    this.soundEnabled = true;
+    this.audioCtx = null;
+
     this.specimens = [];
     this.particles = [];
     this.score = 0;
@@ -197,6 +201,54 @@ export class HerbariumGame {
     }
   }
 
+  toggleSound() {
+    this.soundEnabled = !this.soundEnabled;
+    return this.soundEnabled;
+  }
+
+  _playTone(freq, duration = 0.12, type = "sine", gainPeak = 0.08, delay = 0) {
+    if (!this.soundEnabled) return;
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      if (!this.audioCtx) {
+        this.audioCtx = new AudioCtx();
+      }
+      if (this.audioCtx.state === "suspended") {
+        this.audioCtx.resume();
+      }
+      const now = this.audioCtx.currentTime + delay;
+      const osc = this.audioCtx.createOscillator();
+      const gain = this.audioCtx.createGain();
+      osc.type = type;
+      osc.frequency.setValueAtTime(freq, now);
+      gain.gain.setValueAtTime(0.0001, now);
+      gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      osc.connect(gain);
+      gain.connect(this.audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + duration + 0.02);
+    } catch {
+      // Silently ignore audio errors; game remains fully playable
+    }
+  }
+
+  _playAlignSound(aligned) {
+    this._playTone(aligned ? 520 : 340, 0.1, "triangle", 0.07);
+  }
+
+  _playWarningSound() {
+    this._playTone(260, 0.1, "sine", 0.06, 0);
+    this._playTone(220, 0.12, "sine", 0.06, 0.11);
+  }
+
+  _playCompleteSound() {
+    this._playTone(440, 0.14, "triangle", 0.08, 0);
+    this._playTone(554, 0.14, "triangle", 0.08, 0.12);
+    this._playTone(659, 0.24, "triangle", 0.09, 0.24);
+  }
+
   _showFeedback(text) {
     this.feedbackText = text;
     this.feedbackTimer = 1.6;
@@ -208,6 +260,7 @@ export class HerbariumGame {
     st.active = !st.active;
     st.pulse = 1;
     this._emitParticles(st.x, st.y, st.active ? "#4cd17d" : "#f5c542", 10);
+    this._playAlignSound(st.active);
     this._showFeedback(
       st.active ? `${st.id} ALIGNED → ${st.nextLabel}` : `${st.id} set to BYPASS`
     );
@@ -257,6 +310,10 @@ export class HerbariumGame {
     this.selectedStationIndex = 0;
     this.feedbackText = "";
     this.feedbackTimer = 0;
+
+    // Optional browser-safe Web Audio sound effects (no external assets)
+    this.soundEnabled = true;
+    this.audioCtx = null;
     this.tidePhase = "FLOOD";
     this.tideTimer = this.tideDuration;
 
@@ -479,6 +536,7 @@ export class HerbariumGame {
             this.sporePauseTimer = 1.6;
             this.sporeCooldown = 3.2;
             this._emitParticles(this.ion.x, this.ion.y, "#e86ed0", 12);
+            this._playWarningSound();
             this.feedbackText = "Spore drift! Ion paused briefly — no life lost.";
             this.feedbackTimer = 2.0;
             return;
@@ -536,6 +594,7 @@ export class HerbariumGame {
         if (this.ion.segment === this.ionRoute.length - 2 && this.ion.progress >= 1) {
           this.score += 5;
           this._emitParticles(to.x, to.y, "#4cd17d", 24);
+          this._playCompleteSound();
           this.callbacks.onHudUpdate(this.score, this.combo, this.lives, this.level, MAX_LEVEL);
           if (this.level >= MAX_LEVEL) {
             this._setState("game-won");

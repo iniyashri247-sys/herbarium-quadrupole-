@@ -7,6 +7,7 @@ const objectiveEl = document.getElementById("objective-value");
 const tideEl = document.getElementById("tide-value");
 const stationsEl = document.getElementById("stations-value");
 
+const hudSoundBtn = document.getElementById("hud-sound-btn");
 const hudHelpBtn = document.getElementById("hud-help-btn");
 const hudPauseBtn = document.getElementById("hud-pause-btn");
 const hudRestartBtn = document.getElementById("hud-restart-btn");
@@ -102,6 +103,10 @@ hudPauseBtn.addEventListener("click", () => {
   else if (game.state === "paused") game.resume();
 });
 hudRestartBtn.addEventListener("click", () => game.start());
+hudSoundBtn.addEventListener("click", () => {
+  const on = game.toggleSound();
+  hudSoundBtn.textContent = on ? "SFX: ON" : "SFX: OFF";
+});
 hudHelpBtn.addEventListener("click", () => {
   if (game.state === "playing") game.pause();
   pauseScreen.classList.add("hidden");
