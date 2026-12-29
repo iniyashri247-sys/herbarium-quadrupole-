@@ -50,6 +50,14 @@ export class HerbariumGame {
       pulse: 0
     };
 
+    // Simple quadrupole stations placed along the winding ion tube
+    this.stations = [
+      { id: "Q1", x: 245, y: 175, radius: 24, active: false, pulse: 0 },
+      { id: "Q2", x: 450, y: 305, radius: 24, active: false, pulse: 0 },
+      { id: "Q3", x: 645, y: 435, radius: 24, active: false, pulse: 0 }
+    ];
+    this.selectedStationIndex = 0;
+
     this.specimens = [];
     this.particles = [];
     this.score = 0;
@@ -106,9 +114,18 @@ export class HerbariumGame {
         this.keys.add(key);
         if (key === "q") {
           this.player.targetAngle -= Math.PI / 2;
-        } else if (key === "e" || key === " ") {
+          this.selectedStationIndex =
+            (this.selectedStationIndex - 1 + this.stations.length) % this.stations.length;
+        } else if (key === "e") {
+          this.player.targetAngle += Math.PI / 2;
+          this.selectedStationIndex =
+            (this.selectedStationIndex + 1) % this.stations.length;
+        } else if (key === "1" || key === "2" || key === "3") {
+          this.selectedStationIndex = Number(key) - 1;
+        } else if (key === " ") {
           e.preventDefault();
           this.player.targetAngle += Math.PI / 2;
+          this.activateStation(this.selectedStationIndex);
         } else if (key === "p" || key === "escape") {
           this.pause();
         }
@@ -120,6 +137,22 @@ export class HerbariumGame {
         // Prevent stray movement keys from carrying over into start / level-complete / game-won / game-over
         if (key === " ") {
           e.preventDefault();
+        }
+      }
+    });
+
+    this.canvas.addEventListener("pointerdown", (e) => {
+      if (this.state !== "playing") return;
+      const rect = this.canvas.getBoundingClientRect();
+      const lx = ((e.clientX - rect.left) / rect.width) * this.width;
+      const ly = ((e.clientY - rect.top) / rect.height) * this.height;
+
+      for (let i = 0; i < this.stations.length; i++) {
+        const st = this.stations[i];
+        if (Math.hypot(lx - st.x, ly - st.y) <= st.radius + 14) {
+          this.selectedStationIndex = i;
+          this.activateStation(i);
+          return;
         }
       }
     });
@@ -143,11 +176,24 @@ export class HerbariumGame {
     }
   }
 
+  activateStation(index) {
+    const st = this.stations[index];
+    if (!st) return;
+    st.active = !st.active;
+    st.pulse = 1;
+    this._emitParticles(st.x, st.y, st.active ? "#4cd17d" : "#8ce8db", 10);
+  }
+
   _resetIon() {
     this.ion.x = this.ionSource.x;
     this.ion.y = this.ionSource.y;
     this.ion.progress = 0;
     this.ion.pulse = 0;
+    this.stations.forEach((st) => {
+      st.active = false;
+      st.pulse = 0;
+    });
+    this.selectedStationIndex = 0;
   }
 
   start() {
@@ -286,6 +332,13 @@ export class HerbariumGame {
       this.ion.progress = Math.min(1, this.ion.progress + (this.ion.speed * dt) / ionDist);
       this.ion.x = this.ionSource.x + dxIon * this.ion.progress;
       this.ion.y = this.ionSource.y + dyIon * this.ion.progress;
+    }
+
+    // Decay station pulse animation
+    for (const st of this.stations) {
+      if (st.pulse > 0) {
+        st.pulse = Math.max(0, st.pulse - dt * 2.5);
+      }
     }
 
     // Spawn specimens
@@ -641,9 +694,74 @@ export class HerbariumGame {
     ctx.restore();
   }
 
+  _drawStations() {
+    const ctx = this.ctx;
+    ctx.save();
+    ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+
+    for (let i = 0; i < this.stations.length; i++) {
+      const st = this.stations[i];
+      const selected = i === this.selectedStationIndex;
+
+      // Selection ring
+      if (selected) {
+        ctx.beginPath();
+        ctx.arc(st.x, st.y, st.radius + 8, 0, Math.PI * 2);
+        ctx.strokeStyle = "#f5c542";
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([6, 4]);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      // Quadrupole 4-lobe ring
+      ctx.fillStyle = st.active ? "rgba(76, 209, 125, 0.28)" : "rgba(18, 42, 38, 0.9)";
+      ctx.strokeStyle = st.active ? "#4cd17d" : "#8ce8db";
+      ctx.lineWidth = 2.5 + st.pulse * 2;
+      ctx.beginPath();
+      ctx.arc(st.x, st.y, st.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // 4 quadrupole poles
+      for (let p = 0; p < 4; p++) {
+        const a = (p * Math.PI) / 2 + Math.PI / 4;
+        const px = st.x + Math.cos(a) * (st.radius - 2);
+        const py = st.y + Math.sin(a) * (st.radius - 2);
+        ctx.fillStyle = st.active ? "#4cd17d" : "#b8e6db";
+        ctx.beginPath();
+        ctx.arc(px, py, 4, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Station label inside
+      ctx.fillStyle = st.active ? "#eafff1" : "#d8f3ec";
+      ctx.fillText(st.id, st.x, st.y);
+
+      // Selected / Active status caption
+      if (selected || st.active) {
+        ctx.fillStyle = selected ? "#f5c542" : "#4cd17d";
+        ctx.fillText(st.active ? "ON" : "SELECTED", st.x, st.y + st.radius + 19);
+      }
+    }
+
+    // Short on-screen control hint along the bottom ledge
+    ctx.font = "600 12px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "#cde8dc";
+    ctx.fillText(
+      "Q/E or 1-3: Select Station  ·  Space / Click Station: Activate  ·  P: Pause",
+      this.width / 2,
+      this.height - 28
+    );
+    ctx.restore();
+  }
+
   draw() {
     this.ctx.setTransform(this.scaleX, 0, 0, this.scaleY, 0, 0);
     this._drawBackground();
+    this._drawStations();
     this._drawIon();
     this._drawSpecimens();
     this._drawQuadrupole();
