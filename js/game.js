@@ -981,13 +981,48 @@ export class HerbariumGame {
       ctx.globalAlpha = 1;
     }
 
-    // Short on-screen control hint along the bottom ledge
-    ctx.font = "600 12px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillStyle = "#cde8dc";
+    // High-contrast color legend so every object is instantly recognizable
+    const legendItems = [
+      { label: "SOURCE", color: "#f5c542" },
+      { label: "ION", color: "#6ee7d4" },
+      { label: "STATION", color: "#8ce8db" },
+      { label: "SPORE", color: "#e86ed0" },
+      { label: "TARGET", color: "#4cd17d" }
+    ];
+    ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+    const itemW = 92;
+    const totalW = legendItems.length * itemW;
+    const startX = (this.width - totalW) / 2 + itemW / 2;
+    const legendY = this.height - 54;
+
+    ctx.fillStyle = "rgba(8, 20, 17, 0.9)";
+    ctx.strokeStyle = "rgba(182, 224, 206, 0.4)";
+    ctx.lineWidth = 1.2;
+    ctx.beginPath();
+    ctx.roundRect((this.width - totalW) / 2 - 10, legendY - 12, totalW + 20, 24, 7);
+    ctx.fill();
+    ctx.stroke();
+
+    for (let i = 0; i < legendItems.length; i++) {
+      const it = legendItems[i];
+      const lx = startX + i * itemW;
+      ctx.fillStyle = it.color;
+      ctx.beginPath();
+      ctx.arc(lx - 26, legendY, 5.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#f2fbf6";
+      ctx.textAlign = "left";
+      ctx.fillText(it.label, lx - 16, legendY);
+    }
+
+    // Larger, high-contrast on-screen control hint along the bottom ledge
+    ctx.textAlign = "center";
+    ctx.font = "700 13px 'Segoe UI', system-ui, sans-serif";
+    ctx.fillStyle = "#e6f5ee";
     ctx.fillText(
       "Click / 1-4 / Q,E: Select  ·  Click / Space: Toggle  ·  P / Esc: Pause  ·  R: Restart",
       this.width / 2,
-      this.height - 28
+      this.height - 26
     );
 
     // Clear FLOOD / EBB tide phase & countdown badge
