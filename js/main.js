@@ -78,9 +78,7 @@ const game = new HerbariumGame(canvas, {
 // Keep compact HUD tide & station alignment status live
 setInterval(() => {
   if (game.state === "playing" || game.state === "paused") {
-    const secs = Math.ceil(game.tideTimer);
-    tideEl.textContent =
-      game.tidePhase === "FLOOD" ? `FLOOD → ${secs}s` : `EBB ← ${secs}s`;
+    tideEl.textContent = game.tidePhase === "FLOOD" ? "FLOOD →" : "EBB ←";
     stationsEl.textContent = game.stations
       .map((st) => `${st.id}:${st.active ? "ALN" : "BYP"}`)
       .join(" ");

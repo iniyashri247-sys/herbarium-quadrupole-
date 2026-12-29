@@ -474,18 +474,6 @@ export class HerbariumGame {
     // Smooth quadrupole rotation
     this.player.angle += (this.player.targetAngle - this.player.angle) * Math.min(1, dt * 14);
 
-    // Slow, clearly announced FLOOD / EBB tide countdown
-    this.tideTimer -= dt;
-    if (this.tideTimer <= 0) {
-      this.tidePhase = this.tidePhase === "FLOOD" ? "EBB" : "FLOOD";
-      this.tideTimer = this.tideDuration || TIDE_DURATION;
-      this._showFeedback(
-        this.tidePhase === "FLOOD"
-          ? "TIDE SHIFT: FLOOD → (Align stations FORWARD)"
-          : "TIDE SHIFT: EBB ← (Current reversed! Set stations to BYPASS)"
-      );
-    }
-
     // Move the single drifting ion along the current level route
     this.ion.pulse += dt * 4;
     if (this.feedbackTimer > 0) {
@@ -1085,24 +1073,6 @@ export class HerbariumGame {
       this.width / 2,
       this.height - 26
     );
-
-    // Clear FLOOD / EBB tide phase & countdown badge
-    const secs = Math.ceil(this.tideTimer);
-    const isFlood = this.tidePhase === "FLOOD";
-    const tideText = isFlood
-      ? `TIDE: FLOOD →  ·  Reverses in ${secs}s  ·  Need: ALIGNED`
-      : `TIDE: EBB ←  ·  Reverses in ${secs}s  ·  Need: BYPASS`;
-    ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
-    const badgeW = ctx.measureText(tideText).width + 24;
-    ctx.fillStyle = isFlood ? "rgba(18, 52, 46, 0.9)" : "rgba(54, 42, 18, 0.9)";
-    ctx.strokeStyle = isFlood ? "#4cd17d" : "#f5c542";
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    ctx.roundRect(this.width / 2 - badgeW / 2, 110, badgeW, 24, 7);
-    ctx.fill();
-    ctx.stroke();
-    ctx.fillStyle = isFlood ? "#b8f7cf" : "#ffe6a1";
-    ctx.fillText(tideText, this.width / 2, 122);
     ctx.restore();
   }
 
