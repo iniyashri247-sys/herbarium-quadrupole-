@@ -9,8 +9,8 @@ const LOGICAL_WIDTH = 900;
 const LOGICAL_HEIGHT = 620;
 const MAX_DT = 0.05;
 
-const MAX_LEVEL = 4;
-const LEVEL_TARGETS = [5, 12, 20, 30];
+const MAX_LEVEL = 5;
+const LEVEL_TARGETS = [5, 12, 20, 30, 40];
 const TIDE_DURATION = 16; // generous 16s per phase so beginners have plenty of time
 
 export class HerbariumGame {
@@ -257,7 +257,7 @@ export class HerbariumGame {
         { id: "Q3", x: 645, y: 395, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
       ];
       this.sporeEnabled = true;
-    } else {
+    } else if (level === 4) {
       // Level 4: longer 4-station route, modestly faster 12s tide, 2 slow spores
       this.tideDuration = 12;
       this.ionRoute = [
@@ -275,12 +275,30 @@ export class HerbariumGame {
         { id: "Q4", x: 660, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
       ];
       this.sporeEnabled = true;
+    } else {
+      // Level 5: friendly finale combining familiar route, 12s tide, and 2 slow staggered spores
+      this.tideDuration = 12;
+      this.ionRoute = [
+        { x: 112, y: 310, label: "SOURCE" },
+        { x: 225, y: 420, label: "Q1" },
+        { x: 375, y: 195, label: "Q2" },
+        { x: 525, y: 415, label: "Q3" },
+        { x: 665, y: 200, label: "Q4" },
+        { x: 788, y: 310, label: "TARGET" }
+      ];
+      this.stations = [
+        { id: "Q1", x: 225, y: 420, radius: 24, active: false, pulse: 0, nextLabel: "Q2" },
+        { id: "Q2", x: 375, y: 195, radius: 24, active: false, pulse: 0, nextLabel: "Q3" },
+        { id: "Q3", x: 525, y: 415, radius: 24, active: false, pulse: 0, nextLabel: "Q4" },
+        { id: "Q4", x: 665, y: 200, radius: 24, active: false, pulse: 0, nextLabel: "TARGET" }
+      ];
+      this.sporeEnabled = true;
     }
     this.ionSource = this.ionRoute[0];
     this.ionEntrance = this.ionRoute[1];
     this.tideTimer = this.tideDuration;
 
-    // Configure per-level spore hazards (0 on L1, 1 on L2, 2 staggered on L3 & L4)
+    // Configure per-level spore hazards (0 on L1, 1 on L2, 2 staggered on L3-L5)
     if (level === 2) {
       this.spores = [
         { x: 545, y: 260, minY: 225, maxY: 425, vy: 32, radius: 14, pulse: 0 }
@@ -294,6 +312,11 @@ export class HerbariumGame {
       this.spores = [
         { x: 298, y: 255, minY: 220, maxY: 400, vy: 30, radius: 13, pulse: 0 },
         { x: 590, y: 365, minY: 220, maxY: 400, vy: -32, radius: 13, pulse: 1.8 }
+      ];
+    } else if (level === 5) {
+      this.spores = [
+        { x: 300, y: 360, minY: 220, maxY: 405, vy: -32, radius: 13, pulse: 0 },
+        { x: 595, y: 255, minY: 220, maxY: 405, vy: 34, radius: 13, pulse: 1.4 }
       ];
     } else {
       this.spores = [];
